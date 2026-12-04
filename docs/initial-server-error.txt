@@ -1,0 +1,21 @@
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/workspace/ansim_ai_agent/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/h11_impl.py", line 407, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/ansim_ai_agent/.venv/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/ansim_ai_agent/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1199, in __call__
+    await self._native_telemetry(
+  File "/workspace/ansim_ai_agent/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 332, in __call__
+    logger=_logs.get_logger(
+           ^^^^^^^^^^^^^^^^^
+TypeError: get_logger() takes 1 positional argument but 3 positional arguments (and 1 keyword-only argument) were given
+* Running on local URL:  http://0.0.0.0:3000
+Traceback (most recent call last):
+  File "/workspace/ansim_ai_agent/app.py", line 175, in <module>
+    build_app().queue().launch(server_name=args.host, server_port=args.port, share=False)
+  File "/workspace/ansim_ai_agent/.venv/lib/python3.12/site-packages/gradio/blocks.py", line 2681, in launch
+    raise Exception(
+Exception: Couldn't start the app because 'http://localhost:3000/gradio_api/startup-events' failed (code 500). Check your network or proxy settings to ensure localhost is accessible.

@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.2, pluggy-1.7.0 -- /workspace/ansim_ai_agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/ansim_ai_agent
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 58 items / 53 deselected / 5 selected
+
+tests/test_browser.py::test_browser_auto_refresh_and_sessions 
+자동 갱신 측정: 0.327초 (등록 클릭→별도 세션 카드)
+PASSED
+tests/test_browser.py::test_browser_ack_and_reset PASSED
+tests/test_browser.py::test_browser_alert_boundary PASSED
+tests/test_browser.py::test_browser_fire_drill_and_emergency PASSED
+tests/test_browser.py::test_browser_all_buildings PASSED
+
+====================== 5 passed, 53 deselected in 37.33s =======================

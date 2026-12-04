@@ -1,0 +1,51 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.2, pluggy-1.7.0 -- /workspace/ansim_ai_agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/ansim_ai_agent
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 41 items
+
+tests/test_core.py::test_classify[\uc2e4\uc81c \ud654\uc7ac-\ud654\uc7ac-3] PASSED [  2%]
+tests/test_core.py::test_classify[\ud654\uc7ac \ub300\ud53c \ud6c8\ub828-\uc624\ud6c4 2\uc2dc\uc5d0 \ud654\uc7ac \ub300\ud53c \ud6c8\ub828\uc744 \ud569\ub2c8\ub2e4.-0] PASSED [  4%]
+tests/test_core.py::test_classify[\uc0dd\ud65c \uc548\ub0b4-\ud6c8\ub828\uc774 \uc544\ub2d9\ub2c8\ub2e4. \uc2e4\uc81c \ud654\uc7ac\uc785\ub2c8\ub2e4.-3] PASSED [  7%]
+tests/test_core.py::test_classify[\uc0dd\ud65c \uc548\ub0b4-\uc9c0\uae08 101\ub3d9\uc5d0\uc11c \ud654\uc7ac\uac00 \ubc1c\uc0dd\ud588\uc2b5\ub2c8\ub2e4.-3] PASSED [  9%]
+tests/test_core.py::test_classify[\uc0dd\ud65c \uc548\ub0b4-\ud654\uc7ac \ubc1c\uc0dd \uc2dc \ud589\ub3d9\uc694\ub839 \uad50\uc721-0] PASSED [ 12%]
+tests/test_core.py::test_classify[\uc2dc\uc124 \uc810\uac80-\uc18c\ubc29\uc2dc\uc124 \uc815\uae30\uc810\uac80-0] PASSED [ 14%]
+tests/test_core.py::test_classify[\ud55c\ud30c \ub300\ube44-\ud55c\ud30c-2] PASSED [ 17%]
+tests/test_core.py::test_classify[\ud3ed\uc5fc \uc548\ub0b4-\ud3ed\uc5fc-1] PASSED [ 19%]
+tests/test_core.py::test_classify[\ubbf8\uc0c1-\uc548\ub0b4-1] PASSED    [ 21%]
+tests/test_core.py::test_classify[\ud654\uc7ac \ub300\ud53c \ud6c8\ub828-\ud654\uc7ac\uac00 \ubc1c\uc0dd\ud588\uc2b5\ub2c8\ub2e4\ub77c\ub294 \uac00\uc815\uc73c\ub85c \ud6c8\ub828\ud569\ub2c8\ub2e4.-0] PASSED [ 24%]
+tests/test_core.py::test_classify[\uc0dd\ud65c \uc548\ub0b4-\uac00\uc2a4\uac00 \ub204\ucd9c\ub418\uace0 \uc788\uc2b5\ub2c8\ub2e4.-3] PASSED [ 26%]
+tests/test_core.py::test_invalid_level[-1] PASSED                        [ 29%]
+tests/test_core.py::test_invalid_level[4] PASSED                         [ 31%]
+tests/test_core.py::test_invalid_level[True] PASSED                      [ 34%]
+tests/test_core.py::test_invalid_level[2] PASSED                         [ 36%]
+tests/test_core.py::test_invalid_level[None] PASSED                      [ 39%]
+tests/test_core.py::test_invalid_level[1.5] PASSED                       [ 41%]
+tests/test_core.py::test_upgrade_deadline PASSED                         [ 43%]
+tests/test_core.py::test_target_and_null PASSED                          [ 46%]
+tests/test_core.py::test_unknown_review PASSED                           [ 48%]
+tests/test_core.py::test_ack_prevents_alert PASSED                       [ 51%]
+tests/test_core.py::test_boundary_and_dedup PASSED                       [ 53%]
+tests/test_core.py::test_non_target PASSED                               [ 56%]
+tests/test_core.py::test_no_alert_other_levels[\uc0dd\ud65c \uc548\ub0b4] PASSED [ 58%]
+tests/test_core.py::test_no_alert_other_levels[\ud3ed\uc5fc \uc548\ub0b4] PASSED [ 60%]
+tests/test_core.py::test_no_alert_other_levels[\uc2e4\uc81c \ud654\uc7ac] PASSED [ 63%]
+tests/test_core.py::test_concurrent_broadcasts PASSED                    [ 65%]
+tests/test_core.py::test_concurrent_alerts PASSED                        [ 68%]
+tests/test_core.py::test_concurrent_acks PASSED                          [ 70%]
+tests/test_core.py::test_reset PASSED                                    [ 73%]
+tests/test_core.py::test_corrupt_json PASSED                             [ 75%]
+tests/test_core.py::test_invalid_advance[-1] PASSED                      [ 78%]
+tests/test_core.py::test_invalid_advance[1.2] PASSED                     [ 80%]
+tests/test_core.py::test_invalid_advance[True] PASSED                    [ 82%]
+tests/test_core.py::test_invalid_advance[1] PASSED                       [ 85%]
+tests/test_core.py::test_clock_concurrent PASSED                         [ 87%]
+tests/test_core.py::test_invalid_broadcast[patch0] PASSED                [ 90%]
+tests/test_core.py::test_invalid_broadcast[patch1] PASSED                [ 92%]
+tests/test_core.py::test_invalid_broadcast[patch2] PASSED                [ 95%]
+tests/test_core.py::test_invalid_broadcast[patch3] PASSED                [ 97%]
+tests/test_core.py::test_invalid_broadcast[patch4] PASSED                [100%]
+
+============================== 41 passed in 0.56s ==============================
