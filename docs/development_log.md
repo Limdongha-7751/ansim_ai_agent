@@ -33,3 +33,14 @@
 - pip check: No broken requirements found.
 - 최종 전체 실행 `python -m pytest -v -s`: 58 passed in 34.34s, 실패 0. 최종 자동 갱신 실측 0.333초.
 - Phase 2 검증 후 지정된 메시지로 두 번째 로컬 커밋 생성. 원격 push 미수행.
+
+## 2026-12-05 KST — 외부 리뷰 위험도 판정 수정
+- 기준: PR #1, 6b9cbf5. PR이 열린 상태임을 확인하여 기존 feat/phase1-phase2-integration 브랜치에서 수정.
+- 구현 변경 전에 tests/test_safety_regressions.py에 제보 3건을 추가하고 실행: 3 failed in 0.04s. 실제 결과 0/0/3으로 재현.
+- 원인: 본문 전체의 단어 가정/훈련에 의한 과도한 억제, 조사 생략 미처리, 실제 화재 구절의 부정 미처리.
+- safety.py: 인용·가정/예방교육 구절만 마스킹하고, 실제 화재/상황의 직접 부정만 마스킹. 문장 경계를 넘는 발생 신호 결합 방지. 훈련이 아닙니다/훈련 아닙니다 모두 처리.
+- 부정 또는 가정 뒤/앞/동일 문장의 독립적인 화재 신호는 보존. 관리자 지정 3등급과 finalize_level의 하향 금지 정책은 유지.
+- 제보 3건 수정 후 3/3/0. 문맥·부정 범위·관리자 등급에 대한 추가 검증 포함 신규 테스트 18개.
+- 변경 파일은 safety.py, tests/test_safety_regressions.py, docs/development_log.md, docs/test_report.md로 제한. 다른 모듈과 기존 테스트 수정 없음.
+- 최종 전체 실행: 76 passed in 37.44s. 기존 58개 + 신규 18개, 실패 0/미검증 0. 브라우저 5개 포함; 자동 갱신 0.830초. 수정 전 실패와 수정 후 전체 출력을 test_report.md에 보존.
+- Phase 3 미착수. 기존 PR 브랜치에 지정 메시지의 후속 커밋을 추가하며 강제 push 없이 반영.
