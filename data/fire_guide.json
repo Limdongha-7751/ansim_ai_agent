@@ -1,0 +1,34 @@
+{
+  "own_home_fire": {
+    "text": null,
+    "source_url": null,
+    "title": null,
+    "publisher": null,
+    "verified": false,
+    "escape_possible": null
+  },
+  "other_fire_smoke_inside": {
+    "text": null,
+    "source_url": null,
+    "title": null,
+    "publisher": null,
+    "verified": false,
+    "escape_possible": null
+  },
+  "other_fire_no_smoke": {
+    "text": null,
+    "source_url": null,
+    "title": null,
+    "publisher": null,
+    "verified": false,
+    "escape_possible": null
+  },
+  "unknown_situation": {
+    "text": null,
+    "source_url": null,
+    "title": null,
+    "publisher": null,
+    "verified": false,
+    "escape_possible": null
+  }
+}

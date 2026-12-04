@@ -1,0 +1,48 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.2, pluggy-1.7.0 -- /workspace/ansim_ai_agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/ansim_ai_agent
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 58 items / 53 deselected / 5 selected
+
+tests/test_browser.py::test_browser_auto_refresh_and_sessions FAILED
+
+=================================== FAILURES ===================================
+____________________ test_browser_auto_refresh_and_sessions ____________________
+
+pages = (<Page url='http://127.0.0.1:33493/'>, <Page url='http://127.0.0.1:33493/'>)
+
+    def test_browser_auto_refresh_and_sessions(pages):
+        from playwright.sync_api import expect
+        admin, elder = pages
+        elder.get_by_role('radio', name='102동 · 이안심', exact=True).check()
+>       preset(admin, '단수')
+
+tests/test_browser.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:33493/'>, name = '단수'
+
+    def preset(page, name):
+        page.get_by_role('listbox', name='시연 예시', exact=True).click()
+        page.get_by_role('option', name=name, exact=True).click()
+        from playwright.sync_api import expect
+>       expect(page.get_by_label('방송 원고', exact=True)).not_to_have_value('')
+E       AssertionError: Locator expected not to have Value ''
+E       Actual value:  
+E       Call log:
+E         - Expect "not_to_have_value" get_by_label("방송 원고", exact=True) with timeout 5000ms
+E         - waiting for get_by_label("방송 원고", exact=True)
+E           14 × locator resolved to <textarea rows="4" dir="ltr" placeholder="" data-testid="textbox" class="svelte-1ae7ssi"></textarea>
+E              - unexpected value ""
+E       
+E       Aria snapshot:
+E       - textbox "방송 원고":
+E         - /placeholder: ""
+
+tests/test_browser.py:62: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_browser.py::test_browser_auto_refresh_and_sessions - Assert...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+====================== 1 failed, 53 deselected in 14.59s =======================

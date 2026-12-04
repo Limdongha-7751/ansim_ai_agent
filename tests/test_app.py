@@ -1,0 +1,85 @@
+import pytest
+import app
+import storage
+import notification
+import clock
+import agent
+import rag
+import graph
+import tools
+
+
+def test_card_and_target(make):
+    b = make('단수 안내', text='<script>alert(1)</script>')
+    home = app.refresh('U001', None)
+    other = app.refresh('U002', None)
+    assert '우리 집에 해당하는 방송입니다.' in home[1]
+    assert '우리 집에는 해당 없음' in other[1]
+    assert '복구 시각: 미정' in home[1]
+    assert '<script>' not in home[1]
+    assert home[2]['value'] == b['id']
+    assert other[2]['value'] is None
+
+
+def test_urgent_priority(make):
+    emergency = make('실제 화재', text='실제 화재입니다.')
+    make('한파 대비')
+    home = app.refresh('U001', None)
+    assert home[1].index('실제 화재') < home[1].index('한파 대비')
+    assert home[3]['visible'] is True
+    assert home[4]['visible'] is True
+    assert not app.refresh('U002', None)[3]['visible']
+    assert emergency['id'] not in [v for _, v in home[2]['choices']]
+
+
+def test_gas_not_fire_panel(make):
+    make('실제 가스 누출', text='가스가 누출되고 있습니다.')
+    home = app.refresh('U001', None)
+    assert home[3]['visible'] is True
+    assert home[4]['visible'] is False
+
+
+def test_timer_notification(make):
+    make()
+    app.move(29)
+    assert app.refresh('U001', None)[5] == '모의 알림 0건'
+    app.move(1)
+    assert app.refresh('U001', None)[5] == '모의 알림 1건'
+    app.move(30)
+    assert app.refresh('U001', None)[5] == '모의 알림 1건'
+
+
+def test_ack_ui(make):
+    b = make()
+    assert '저장' in app.acknowledge(b['id'], 'U001')
+    app.move(30)
+    assert app.refresh('U001', b['id'])[5] == '모의 알림 0건'
+    assert '확인 완료' in app.refresh('U001', b['id'])[1]
+
+
+def test_no_fake_ai():
+    result = agent.answer('물은 언제 나와요?', notification.USERS[0])
+    assert result['status'] == 'not_implemented'
+    assert result['log'] == []
+    for fn, args in [(rag.build_index, ()), (rag.search, ('폭염',)),
+                     (tools.get_broadcast, ('단수', notification.USERS[0])),
+                     (tools.search_guide, ('한파',)), (tools.calculate_time, ('a', 'b')),
+                     (graph.analyze_broadcast, ('B1',))]:
+        with pytest.raises(NotImplementedError):
+            fn(*args)
+
+@pytest.mark.parametrize('situation', list(app.FIRE_SITUATIONS))
+def test_unverified_guides(situation):
+    assert '미검증' in app.fire_guide(situation, '모름')
+
+
+def test_registration(make):
+    assert '등록 완료' in app.register('단수 안내', '101동', clock.get_sim_time().isoformat(), '', '단수')
+    assert storage.list_broadcasts()[0]['recovery_time'] is None
+
+
+def test_newest_first_same_sim_time(make):
+    make('단수 안내', text='첫 번째 원고')
+    make('단수 안내', text='두 번째 원고')
+    cards = app.refresh('U001', None)[1]
+    assert cards.index('두 번째 원고') < cards.index('첫 번째 원고')
