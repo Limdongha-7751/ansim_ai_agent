@@ -284,3 +284,22 @@ def test_ordinary_chat_timeout_and_fixed_options(monkeypatch):
     monkeypatch.setattr(ai_runtime.ollama, 'Client', lambda **kw: kw)
     assert original_client()['timeout'] == config.LLM_TIMEOUT
     assert original_client(300)['timeout'] == 300
+
+
+@pytest.mark.parametrize('question,expected', [
+    ('화재 대피 훈련 몇시에 하나요', 'get_broadcast'),   # 시연 중 발견: 재난 단어 + 일정 질문
+    ('한파는 언제 끝나요?', 'get_broadcast'),
+    ('물은 몇 시에 다시 나와요?', 'get_broadcast'),
+    ('불 나면 어디로 가요?', 'search_guide'),
+    ('폭염 때는 어떻게 해야 해요?', 'search_guide'),
+])
+def test_schedule_questions_prefer_broadcast(question, expected):
+    assert tools.expected_tool(question) == expected
+
+
+def test_drill_question_finds_drill_not_real_fire(make):
+    make('실제 화재', text='지금 101동에서 화재가 발생했습니다.')
+    make('화재 대피 훈련', text='오후 2시에 화재 대피 훈련을 합니다.')
+    with tools.user_context(notification.USERS[0]):
+        result = tools.get_broadcast('화재 대피 훈련 몇시에 하나요')
+    assert result['found'] and result['broadcast']['type'] == '화재 대피 훈련'

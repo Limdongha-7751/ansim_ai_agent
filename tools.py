@@ -1,3 +1,4 @@
+import re
 """읽기 전용 두 도구. 사용자 정보는 모델 인자가 아닌 ContextVar로 주입한다."""
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -11,6 +12,10 @@ BROADCAST_TOPICS = {
     'power': ('정전',),
     'elevator': ('엘리베이터', '승강기'),
     'inspection': ('점검',),
+    'drill': ('훈련',),
+    'fire': ('화재', '불'),
+    'cold': ('한파', '추위'),
+    'heat': ('폭염', '더위'),
 }
 BROADCAST_WORDS = ('물', '수도', '단수', '정전', '점검', '복구', '방송', '우리 동', '엘리베이터', '승강기')
 GUIDE_WORDS = ('폭염', '더위', '더운', '한파', '추위', '추울', '추운', '추운데', '화재', '불', '태풍')
@@ -33,8 +38,15 @@ def validate_query(query: str):
         raise ValueError('질문은 1~4000자 문자열이어야 합니다.')
 
 
+SCHEDULE_QUESTION = re.compile(r'몇\s*시|언제|끝나|끝난|시작|일정|훈련')
+
+
 def expected_tool(query: str) -> str | None:
-    # 안전 질문에 '불' 등 안전어가 있으면 관리 공지보다 안전 검색을 우선한다.
+    # '화재 대피 훈련 몇 시에 하나요?', '한파는 언제 끝나요?'처럼 재난 단어가 있어도
+    # 일정·시각을 묻는 질문은 방송 조회가 맞다(시연 중 발견한 오분류 수정).
+    if SCHEDULE_QUESTION.search(query):
+        return 'get_broadcast'
+    # 그 외 안전 질문에 '불' 등 안전어가 있으면 관리 공지보다 안전 검색을 우선한다.
     if any(word in query for word in GUIDE_WORDS):
         return 'search_guide'
     if any(word in query for word in BROADCAST_WORDS):
