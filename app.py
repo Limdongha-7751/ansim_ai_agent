@@ -174,7 +174,7 @@ def build_app():
                     possible = gr.Radio(['가능', '불가능', '모름'], value='모름', label='대피 가능 여부')
                     guide = gr.Markdown(fire_guide('상황을 잘 모르겠어요.', '모름'))
                 cards = gr.HTML()
-                selected = gr.Dropdown([], label='확인할 방송')
+                selected = gr.Dropdown([], label='확인할 방송', allow_custom_value=True)  # 초기화 직후 이전 선택값이 남아도 오류 팝업 대신 refresh가 정리
                 ack_button = gr.Button('방송을 읽었어요', variant='primary')
                 ack_message = gr.Textbox(label='확인 결과', interactive=False)
                 ai_status = gr.Markdown(ai_runtime.status() + ' · ' + rag.get_status())
