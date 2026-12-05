@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.2, pluggy-1.7.0 -- /workspace/ansim_ai_agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/ansim_ai_agent
+configfile: pytest.ini
+plugins: anyio-4.16.0, langsmith-0.16.8
+collecting ... collected 1 item
+
+tests/test_browser.py::test_open_dropdown_includes_new_broadcast FAILED  [100%]
+
+=================================== FAILURES ===================================
+__________________ test_open_dropdown_includes_new_broadcast ___________________
+
+pages = (<Page url='http://127.0.0.1:54443/'>, <Page url='http://127.0.0.1:54443/'>)
+
+    def test_open_dropdown_includes_new_broadcast(pages):
+        from playwright.sync_api import expect
+        admin, elder = pages
+        register(admin, '단수')
+        expect(elder.locator('.broadcast')).to_have_count(1)
+        dropdown = elder.get_by_role('listbox', name='확인할 방송', exact=True)
+        dropdown.click()
+        expect(elder.get_by_role('option')).to_have_count(1)
+        preset(admin, '한파')
+        admin.get_by_role('button', name='방송 등록', exact=True).click()
+        expect(elder.locator('.broadcast')).to_have_count(2)
+        try:
+            expect(dropdown).to_have_attribute('aria-expanded', 'true')
+>           expect(elder.get_by_role('option')).to_have_count(2)
+E           AssertionError: Locator expected to have count '2'
+E           Actual value: 1 
+E           Call log:
+E             - Expect "to_have_count" get_by_role("option") with timeout 5000ms
+E             - waiting for get_by_role("option")
+E               14 × locator resolved to 1 element
+E                  - unexpected value "1"
+
+tests/test_browser.py:181: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_browser.py::test_open_dropdown_includes_new_broadcast - Ass...
+============================== 1 failed in 15.55s ==============================

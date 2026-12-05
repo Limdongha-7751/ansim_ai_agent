@@ -1,0 +1,95 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.2, pluggy-1.7.0 -- /workspace/ansim_ai_agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/ansim_ai_agent
+configfile: pytest.ini
+plugins: anyio-4.16.0, langsmith-0.16.8
+collecting ... collected 142 items / 128 deselected / 14 selected
+
+tests/test_ai_browser.py::test_ai_question_does_not_block_timer_or_erase_fields PASSED [  7%]
+tests/test_browser.py::test_browser_auto_refresh_and_sessions PASSED     [ 14%]
+tests/test_browser.py::test_browser_ack_and_reset PASSED                 [ 21%]
+tests/test_browser.py::test_browser_alert_boundary PASSED                [ 28%]
+tests/test_browser.py::test_browser_fire_drill_and_emergency PASSED      [ 35%]
+tests/test_browser.py::test_browser_all_buildings PASSED                 [ 42%]
+tests/test_browser.py::test_open_dropdown_includes_new_broadcast FAILED  [ 50%]
+tests/test_browser.py::test_precise_refresh_latency PASSED               [ 57%]
+tests/test_browser.py::test_all_cold_ack_one_alert_and_triple_reset PASSED [ 64%]
+tests/test_browser.py::test_fire_twelve_combinations_change_text FAILED  [ 71%]
+tests/test_browser.py::test_card_colors_and_responsive_buttons[light-1280] PASSED [ 78%]
+tests/test_browser.py::test_card_colors_and_responsive_buttons[light-800] PASSED [ 85%]
+tests/test_browser.py::test_card_colors_and_responsive_buttons[dark-1280] PASSED [ 92%]
+tests/test_browser.py::test_card_colors_and_responsive_buttons[dark-800] PASSED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_open_dropdown_includes_new_broadcast ___________________
+
+pages = (<Page url='http://127.0.0.1:42523/'>, <Page url='http://127.0.0.1:42523/'>)
+
+    def test_open_dropdown_includes_new_broadcast(pages):
+        from playwright.sync_api import expect
+        admin, elder = pages
+        register(admin, '단수')
+        expect(elder.locator('.broadcast')).to_have_count(1)
+        dropdown = elder.get_by_role('listbox', name='확인할 방송', exact=True)
+        dropdown.click()
+        expect(elder.get_by_role('option')).to_have_count(1)
+        preset(admin, '한파')
+        admin.get_by_role('button', name='방송 등록', exact=True).click()
+        expect(elder.locator('.broadcast')).to_have_count(2)
+        try:
+            expect(dropdown).to_have_attribute('aria-expanded', 'true')
+>           expect(elder.get_by_role('option')).to_have_count(2)
+E           AssertionError: Locator expected to have count '2'
+E           Actual value: 1 
+E           Call log:
+E             - Expect "to_have_count" get_by_role("option") with timeout 5000ms
+E             - waiting for get_by_role("option")
+E               14 × locator resolved to 1 element
+E                  - unexpected value "1"
+
+tests/test_browser.py:181: AssertionError
+__________________ test_fire_twelve_combinations_change_text ___________________
+
+pages = (<Page url='http://127.0.0.1:42523/'>, <Page url='http://127.0.0.1:42523/'>)
+
+    def test_fire_twelve_combinations_change_text(pages):
+        """요구사항을 엄격히 유지: 같은 상황에서 대피 가능 여부별 문구가 달라야 한다."""
+        import json
+        from playwright.sync_api import expect
+        admin, elder = pages
+        register(admin, '실제 화재')
+        expect(elder.get_by_role('heading', name='긴급 안내', exact=True)).to_be_visible()
+        situations = ['우리 집에서 불이 났어요.', '다른 곳에서 불이 났고 연기가 들어와요.',
+                      '다른 곳에서 불이 났고 연기가 들어오지 않아요.', '상황을 잘 모르겠어요.']
+        # 저장된 공식 원문의 매핑과 화면을 비교하며 모든 조합을 끝까지 관찰한다.
+        data = list(json.loads(Path('data/fire_guide.json').read_text()).values())
+        records = []
+        for i, situation in enumerate(situations):
+            elder.get_by_role('radio', name=situation, exact=True).check()
+            for j, possible in enumerate(['가능', '불가능', '모름']):
+                elder.get_by_role('radio', name=possible, exact=True).check()
+                expected = ' '.join(data[i]['escape_options'][possible]['text'].split())
+                guide = elder.get_by_test_id('markdown').filter(has_text='출처:').filter(has_text='https://www.safekorea.go.kr')
+                expect(guide).to_contain_text(expected)
+                text = guide.inner_text()
+                assert '미검증' not in text
+                records.append({'situation':situation, 'possibility':possible, 'text':text})
+                _e2e_capture(elder, f'07-fire-{i+1}-{j+1}')
+        _e2e_capture(elder, '07-fire-combinations', records)
+        unchanged = [s for s in situations if len({r['text'] for r in records if r['situation']==s}) != 3]
+>       assert not unchanged, f'대피 가능 여부에 따른 문구가 동일한 상황: {unchanged}'
+E       AssertionError: 대피 가능 여부에 따른 문구가 동일한 상황: ['다른 곳에서 불이 났고 연기가 들어오지 않아요.', '상황을 잘 모르겠어요.']
+E       assert not ['다른 곳에서 불이 났고 연기가 들어오지 않아요.', '상황을 잘 모르겠어요.']
+
+tests/test_browser.py:263: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/langgraph/cache/base/__init__.py:8
+  /workspace/ansim_ai_agent/.venv/lib/python3.12/site-packages/langgraph/cache/base/__init__.py:8: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+    from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_browser.py::test_open_dropdown_includes_new_broadcast - Ass...
+FAILED tests/test_browser.py::test_fire_twelve_combinations_change_text - Ass...
+===== 2 failed, 12 passed, 128 deselected, 1 warning in 102.33s (0:01:42) ======

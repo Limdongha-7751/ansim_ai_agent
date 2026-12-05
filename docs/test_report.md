@@ -315,3 +315,11 @@ Colab에서 `RUN_LLM_TESTS=1 AI_ENABLED=1 python -m pytest -m llm -v -rs`로 실
 공식 원문·출처 검증, 실제 모델/임베딩/Colab GPU 통합, RAG_MIN_SCORE=0.45의 실질의 보정, --share 공개 링크의 Colab 실실행. 코드 구현 완료와 전체 실제 통합 검증 완료는 다릅니다.
 
 실제 모델 선택 실행도 `.venv/bin/python -m pytest -m llm -v -rs`로 확인했습니다: `5 skipped, 116 deselected, 1 warning in 2.08s`. 실제 모델을 호출하지 않은 상태임을 각 테스트의 skip 사유로 표시합니다. T05는 Colab에서 실제 폭염 질문 → search_guide → 공식 출처까지 검증하도록 작성했습니다.
+
+## 2026-12-05 KST — main da5e87e 브라우저 E2E
+
+기존 일반 123/123, 통합 6/6, 장면 스크립트 20/20 통과.
+추가 테스트 포함 최종 일반 123 통과, 통합 12 통과·2 실패. 실제 LLM 테스트 5개는 범위 제외로 미실행.
+실패는 열린 드롭다운의 새 항목 누락 및 화재 일부 상황의 대피 가능 여부별 동일 문구이다.
+앱 코드는 변경하지 않았으며 실패를 xfail/skip 처리하거나 기존 테스트를 완화하지 않았다.
+[9항목 결과·실측값·스크린샷·로그·미수정 이유](browser_e2e_report.md).

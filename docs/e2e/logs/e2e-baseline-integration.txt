@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.2, pluggy-1.7.0 -- /workspace/ansim_ai_agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/ansim_ai_agent
+configfile: pytest.ini
+plugins: anyio-4.16.0, langsmith-0.16.8
+collecting ... collected 134 items / 128 deselected / 6 selected
+
+tests/test_ai_browser.py::test_ai_question_does_not_block_timer_or_erase_fields PASSED [ 16%]
+tests/test_browser.py::test_browser_auto_refresh_and_sessions PASSED     [ 33%]
+tests/test_browser.py::test_browser_ack_and_reset PASSED                 [ 50%]
+tests/test_browser.py::test_browser_alert_boundary PASSED                [ 66%]
+tests/test_browser.py::test_browser_fire_drill_and_emergency PASSED      [ 83%]
+tests/test_browser.py::test_browser_all_buildings PASSED                 [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/langgraph/cache/base/__init__.py:8
+  /workspace/ansim_ai_agent/.venv/lib/python3.12/site-packages/langgraph/cache/base/__init__.py:8: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+    from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========== 6 passed, 128 deselected, 1 warning in 60.98s (0:01:00) ============
