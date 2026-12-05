@@ -48,9 +48,15 @@ def _documents():
 
 
 def _embed(texts):
-    response = ai_runtime.client().embed(model=config.EMBEDDING_MODEL, input=texts,
-        keep_alive=config.KEEP_ALIVE)
-    vectors = np.asarray(response['embeddings'], dtype=float)
+    # Colab 실측: bge-m3에 21개 문단을 한 번에 보내면 26초(타임아웃 초과), 1개씩은 약 0.02초.
+    # 따라서 문단을 1개씩 임베딩한다. 결과 형식(행렬)과 검증 로직은 동일하다.
+    client = ai_runtime.client()
+    rows = []
+    for text in texts:
+        response = client.embed(model=config.EMBEDDING_MODEL, input=[text],
+            keep_alive=config.KEEP_ALIVE)
+        rows.extend(response['embeddings'])
+    vectors = np.asarray(rows, dtype=float)
     if vectors.ndim != 2 or len(vectors) != len(texts) or not np.isfinite(vectors).all():
         raise ValueError('임베딩 형식 오류')
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)

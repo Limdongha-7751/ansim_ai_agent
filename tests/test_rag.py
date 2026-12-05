@@ -28,18 +28,19 @@ def test_cosine_threshold_and_cache(documents, monkeypatch):
     calls = []
     def embed(**kw):
         calls.append(kw)
-        return {'embeddings': [[1., 0.], [0., 1.]] if len(kw['input']) == 2 else [[1., 0.]]}
+        # 문단을 1개씩 임베딩하므로 입력 1개당 벡터 1개를 돌려준다.
+        return {'embeddings': [[1., 0.] if t in ('테스트 첫 문단', '테스트') else [0., 1.] for t in kw['input']]}
     monkeypatch.setattr(ai_runtime, 'client', lambda: SimpleNamespace(embed=embed))
     results = rag.search('테스트')
     assert len(results) == 1
     assert results[0]['text'] == '테스트 첫 문단'
     assert results[0]['score'] == pytest.approx(1)
     rag.search('다른 질문')
-    assert len(calls) == 3  # 문서 1회 + 쿼리 2회
+    assert len(calls) == 4  # 문서 2문단(1개씩) + 쿼리 2회
     assert calls[0]['model'] == 'bge-m3'
     documents(text='바뀐 첫 문단\n\n둘째')
     rag.search('다른 질문')
-    assert len(calls) == 5
+    assert len(calls) == 7  # 문서 변경 → 2문단 재계산 + 쿼리 1회
 
 
 def test_below_threshold(documents, monkeypatch):
