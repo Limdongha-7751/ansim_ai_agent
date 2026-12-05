@@ -76,7 +76,7 @@ def test_guide_answer_is_only_retrieved_data(chat, monkeypatch):
     chat(call('search_guide', {'query': '폭염'}), '근거 없는 모델 행동요령 https://invented.invalid')
     monkeypatch.setattr(rag, 'search', lambda q: [{'text': '테스트 문서 발췌', 'source_url': 'https://example.invalid/fixture'}])
     result = agent.answer('폭염 대처?', notification.USERS[0])
-    assert result['answer'] == '테스트 문서 발췌'
+    assert result['answer'] == agent.GUIDE_HEADER + '\n• 테스트 문서 발췌'
     assert result['sources'] == ['https://example.invalid/fixture']
     assert result['log'][0]['sources'] == result['sources']
 

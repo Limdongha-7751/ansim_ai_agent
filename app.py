@@ -107,7 +107,7 @@ def refresh(user_id, selected):
         alerts.append(f"<li>{escape(u['name'])} ({u['dong']}) · {escape(b['type'])}<br>{escape(a['message'])}<br>{time_label(a['created_at'])} · 현재 {'확인 완료' if confirmed else '미확인'} · 모의 알림</li>")
     return (now.strftime('%Y-%m-%d %H:%M KST'), ''.join(cards) or '<p>등록된 방송이 없습니다.</p>',
             gr.update(choices=eligible, value=picked),
-            gr.update(value='## 긴급 안내\n대상 동에 즉각 위험 방송이 등록되었습니다.\n\n공식 안전자료 미검증 · 검증된 행동요령은 아직 제공하지 않습니다.', visible=emergency),
+            gr.update(value='## 긴급 안내\n대상 동에 즉각 위험 방송이 등록되었습니다.\n\n아래에서 화재 상황과 대피 가능 여부를 선택하면 공식 행동요령과 출처가 표시됩니다.', visible=emergency),
             gr.update(visible=has_fire), f'모의 알림 {len(alerts)}건', '<ul>' + ''.join(alerts) + '</ul>')
 
 
@@ -133,14 +133,20 @@ def answer_question(question, user_id):
     return result['answer'], result['log'], '\n'.join(result['sources'])
 
 
-def refresh_dashboard(user_id, selected):
-    return (*refresh(user_id, selected), ai_runtime.status() + ' · ' + rag.get_status(),
-            gr.update(interactive=ai_runtime.ready()))
+def refresh_dashboard(user_id, selected, last_choices=None):
+    # 1초 Timer가 드롭다운을 매번 다시 그리면 열어 둔 목록이 닫힌다.
+    # 선택지가 바뀌지 않았으면 드롭다운은 갱신하지 않는다(gr.skip).
+    out = list(refresh(user_id, selected))
+    key = repr(out[2].get('choices'))
+    if key == last_choices:
+        out[2] = gr.skip()
+    return (*out, ai_runtime.status() + ' · ' + rag.get_status(),
+            gr.update(interactive=ai_runtime.ready()), key)
 
 
 def build_app():
     ai_runtime.start_warmup()
-    css = '''.gradio-container {max-width:1600px!important} .broadcast {border:3px solid #245c7a;padding:20px;margin:12px 0;border-radius:12px;font-size:20px;background:#fff;color:#172c38} .urgent {border:5px solid #ac1824;background:#fff4f4} .raw {white-space:pre-wrap} button {min-height:48px!important} #elder {font-size:20px}'''
+    css = '''.gradio-container {max-width:1600px!important} .broadcast {border:3px solid #245c7a;padding:20px;margin:12px 0;border-radius:12px;font-size:20px;background:#fff;color:#172c38} .urgent {border:5px solid #ac1824;background:#fff4f4} .raw {white-space:pre-wrap} button {min-height:48px!important} #elder {font-size:20px} .pending, .pending * {opacity:1!important; transition:none!important} .broadcast, .broadcast * {color:#172c38!important} .urgent, .urgent * {color:#5a0d14!important}'''
     with gr.Blocks(title='안심이 ANSIM AI', css=css, theme=gr.themes.Default(font=['Arial', 'sans-serif'], font_mono=['monospace'])) as demo:
         gr.Markdown('# 안심이 · ANSIM AI\n청력이 저하된 어르신을 위한 생활방송 시연 · Phase 3·4')
         gr.Markdown('가상 사용자 전용 · 실제 문자·전화·긴급 신고 없음 · 확인 버튼은 실제 읽기나 이해 여부를 보장하지 않습니다.')
@@ -195,8 +201,9 @@ def build_app():
         possible.change(fire_guide, [situation, possible], guide)
         timer = gr.Timer(config.POLL_INTERVAL)
         ask.click(answer_question, [question, user], [answer, execution_log, sources], concurrency_limit=4, concurrency_id='questions')
-        timer.tick(refresh_dashboard, inputs, outputs + [ai_status, ask], concurrency_limit=None, show_progress='hidden')
-        demo.load(refresh_dashboard, inputs, outputs + [ai_status, ask], show_progress='hidden')
+        last_choices = gr.State(None)
+        timer.tick(refresh_dashboard, inputs + [last_choices], outputs + [ai_status, ask, last_choices], concurrency_limit=None, show_progress='hidden')
+        demo.load(refresh_dashboard, inputs, outputs + [ai_status, ask, last_choices], show_progress='hidden')
     return demo
 
 
