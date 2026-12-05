@@ -86,7 +86,13 @@ def refresh(user_id, selected):
             ai = b['easy_text']
         else:
             ai = '긴급 방송 원문을 확인해 주세요.' if urgent else 'AI 비활성화'
-        guide_text = '<p>검증된 공식 자료 없음 · 공식 안전자료 미검증</p>'
+        # 카드 하단 안내: 등급에 맞는 문구만 표시한다(0등급은 행동요령 검색 대상이 아니므로 표시 안 함).
+        if urgent:
+            guide_text = '<p>상황별 공식 행동요령은 위 <b>긴급 안내</b>에서 선택해 확인하세요.</p>'
+        elif b['final_level'] >= 1:
+            guide_text = '<p>관련 공식 행동요령을 찾지 못했어요. 관리사무소에 문의해 주세요.</p>'
+        else:
+            guide_text = ''
         if b.get('guides'):
             guide_text = ''.join(f"<p>{escape(g['text'])}<br>출처: {escape(g['source_url'])}</p>" for g in b['guides'])
         path_text = escape(' → '.join(b.get('graph_path') or []))
@@ -96,8 +102,9 @@ def refresh(user_id, selected):
           <p><b>{status}</b></p><p>시작 시각: {time_label(b['start_time'])}<br>복구 시각: {time_label(b['recovery_time'])}</p>
           <p class="raw">{escape(b['raw_text'])}</p>
           <p>{'관리자 재확인 필요 · ' if b['needs_review'] else ''}{'확인 완료' if confirmed else '확인 표시 없음'}</p>
-          <p>{escape(ai)}</p>{guide_text}<small>{path_text}</small></article>''')
+          <p><small>AI 쉬운 안내(참고용 · 원문을 우선 확인하세요)</small><br>{escape(ai)}</p>{guide_text}<small>{path_text}</small></article>''')
     choices = [value for _, value in eligible]
+    selected = _resolve_broadcast_id(selected)
     picked = selected if selected in choices else (choices[0] if choices else None)
     alerts = []
     for a in data['alerts']:
@@ -111,7 +118,21 @@ def refresh(user_id, selected):
             gr.update(visible=has_fire), f'모의 알림 {len(alerts)}건', '<ul>' + ''.join(alerts) + '</ul>')
 
 
+def _resolve_broadcast_id(value):
+    # 드롭다운에서 직접 고르면 ID 대신 화면 표시 이름("유형 · 시각 · ID끝6자리")이 올 수 있다.
+    # 저장된 방송 ID와 정확히 일치하거나, 표시 이름 끝의 6자리가 일치하는 방송 ID로 바꾼다.
+    if not value:
+        return value
+    ids = [b['id'] for b in storage.list_broadcasts()]
+    if value in ids:
+        return value
+    tail = value.rsplit('·', 1)[-1].strip()
+    matches = [i for i in ids if i[-6:] == tail]
+    return matches[0] if len(matches) == 1 else value
+
+
 def acknowledge(broadcast_id, user_id):
+    broadcast_id = _resolve_broadcast_id(broadcast_id)
     if not broadcast_id:
         return '확인할 방송이 없습니다.'
     try:

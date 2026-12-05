@@ -110,3 +110,11 @@ def test_newest_first_same_sim_time(make):
     make('단수 안내', text='두 번째 원고')
     cards = app.refresh('U001', None)[1]
     assert cards.index('두 번째 원고') < cards.index('첫 번째 원고')
+
+
+def test_acknowledge_with_dropdown_label(make):
+    # 드롭다운에서 직접 고르면 표시 이름이 전달될 수 있다(allow_custom_value). 이름으로도 확인이 저장돼야 한다.
+    b = make('한파 대비')
+    label = f"한파 대비 · 테스트 · {b['id'][-6:]}"
+    assert app.acknowledge(label, 'U001') == '확인 표시를 저장했습니다.'
+    assert any(a['broadcast_id'] == b['id'] for a in storage.snapshot()['acks'])
