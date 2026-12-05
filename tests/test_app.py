@@ -1,3 +1,4 @@
+import config
 import pytest
 import app
 import storage
@@ -72,9 +73,31 @@ def test_no_fake_ai(monkeypatch):
     assert result['log'][0]['result'] == {'found': False}
     assert not hasattr(tools, 'calculate_time')
 
+def _unverified_copy(tmp_path):
+    # 실제 공식 자료와 분리된 미검증 템플릿으로 '미검증 시 문구 미출력' 정책을 검증한다.
+    import json
+    data = json.loads(config.FIRE_GUIDE_PATH.read_text(encoding='utf-8'))
+    for group in data.values():
+        group['verified'] = False
+        for option in group.get('escape_options', {}).values():
+            option.update(text=None, source_url=None, verified=False)
+    path = tmp_path / 'fire_guide_unverified.json'
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+    return path
+
+
 @pytest.mark.parametrize('situation', list(app.FIRE_SITUATIONS))
-def test_unverified_guides(situation):
+def test_unverified_guides(situation, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, 'FIRE_GUIDE_PATH', _unverified_copy(tmp_path))
     assert '미검증' in app.fire_guide(situation, '모름')
+
+
+@pytest.mark.parametrize('situation', list(app.FIRE_SITUATIONS))
+@pytest.mark.parametrize('escape_possible', ['가능', '불가능', '모름'])
+def test_verified_official_guides(situation, escape_possible):
+    # data/fire_guide.json의 공식 자료(아파트 입주자 화재 피난행동요령)가 모든 분기에 연결되는지 확인한다.
+    out = app.fire_guide(situation, escape_possible)
+    assert '미검증' not in out and '출처:' in out
 
 
 def test_registration(make):

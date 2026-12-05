@@ -135,12 +135,16 @@ def graph_chat(monkeypatch):
     return install
 
 
-def test_graph_emergency_no_model(make, monkeypatch):
+def test_graph_emergency_no_model(make, monkeypatch, tmp_path):
     b = make('실제 화재', text='실제 화재')
     def forbidden(*a, **kw):
         pytest.fail('긴급 방송에서 모델 호출')
     monkeypatch.setattr(ai_runtime, 'chat', forbidden)
     monkeypatch.setattr(ai_runtime, 'wait_ready', forbidden)
+    # 공식 자료 유무와 무관하게 '긴급 경로에서 모델 미호출'을 검증하기 위해 미검증 템플릿으로 격리한다.
+    from test_app import _unverified_copy
+    import config
+    monkeypatch.setattr(config, 'FIRE_GUIDE_PATH', _unverified_copy(tmp_path))
     result = graph.run_graph(b['id'])
     assert result['graph_path'] == ['classify', 'emergency', 'output']
     assert '미검증' in result['guide_status']

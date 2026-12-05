@@ -136,7 +136,9 @@ def test_browser_fire_drill_and_emergency(pages):
     expect(elder.get_by_role('heading', name='긴급 안내', exact=True)).to_be_visible()
     expect(elder.locator('.broadcast').first).to_contain_text('3등급 즉각 위험')
     elder.get_by_role('radio', name='우리 집에서 불이 났어요.', exact=True).check()
-    expect(elder.get_by_text('공식 안전자료 미검증 · 행동요령 제공 준비 중', exact=True)).to_be_visible()
+    # 공식 자료(아파트 입주자 화재 피난행동요령)가 입력된 상태: 상황별 원문과 출처가 표시되어야 한다.
+    expect(elder.locator('body')).to_contain_text('화재 사실을 집에 있는 사람에게 알린다.')
+    expect(elder.locator('body')).to_contain_text('출처:')
     capture = os.getenv('UI_SCREENSHOT_PATH')
     if capture:
         elder.screenshot(path=capture, full_page=True)
