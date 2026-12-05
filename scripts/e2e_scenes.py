@@ -1,5 +1,5 @@
 """교수님 요구 시연 3장면 브라우저 종단 점검(AI 비활성화). 실행: CHROMIUM_PATH=... python scripts/e2e_scenes.py"""
-import os, sys, time, socket, subprocess, tempfile
+import os, re, sys, time, socket, subprocess, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 REPO = Path(__file__).resolve().parents[1]; OUT = REPO / 'docs' / 'e2e'; OUT.mkdir(parents=True, exist_ok=True); results = []
@@ -68,12 +68,18 @@ try:
     admin.get_by_role('button', name='시나리오 초기화', exact=True).click(); time.sleep(3)
     check('초기화 후 오류 팝업 없음', toasts(elder) == 0 and toasts(admin) == 0, f'elder={toasts(elder)} admin={toasts(admin)}')
     register('한파')
-    # 드롭다운이 열린 상태로 유지되는지(3초 = Timer 3회)
-    elder.get_by_label('확인할 방송').click(); time.sleep(3)
-    check('드롭다운 열림 유지(자동 갱신에 안 닫힘)', elder.get_by_role('option').count() >= 1)
-    elder.get_by_role('option').first.click(); time.sleep(0.5)
+    # 확인할 방송 = 라디오 목록. 자동 갱신 3회 동안 목록이 유지되고 직접 고를 수 있어야 한다.
+    time.sleep(3)
+    group = elder.locator('fieldset, .block').filter(has_text='확인할 방송').last
+    radios = elder.get_by_role('radio', name=re.compile('한파 대비 ·'))
+    check('확인할 방송 목록에 한파 표시(자동 갱신 후에도 유지)', radios.count() == 1)
+    radios.first.check(); time.sleep(1.5)
+    check('라디오 선택이 자동 갱신 후에도 유지', radios.first.is_checked())
     elder.get_by_role('button', name='방송을 읽었어요', exact=True).click(); time.sleep(1.5)
     admin.get_by_role('button', name='+30분', exact=True).click(); time.sleep(2.5)
+    reg_before = elder.get_by_role('radio', name=re.compile('·')).count()
+    register('단수'); time.sleep(2)
+    check('선택 중 다른 창에서 새 방송 등록 → 목록 갱신', elder.get_by_role('radio', name=re.compile('단수 안내 ·')).count() == 1)
     check('장면3-A 확인 후 30분 → 0건', '모의 알림 0건' in elder.locator('body').inner_text())
     # 장면 3-B
     admin.get_by_role('button', name='시나리오 초기화', exact=True).click(); time.sleep(3)

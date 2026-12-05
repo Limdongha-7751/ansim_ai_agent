@@ -155,14 +155,9 @@ def answer_question(question, user_id):
 
 
 def refresh_dashboard(user_id, selected, last_choices=None):
-    # 1초 Timer가 드롭다운을 매번 다시 그리면 열어 둔 목록이 닫힌다.
-    # 선택지가 바뀌지 않았으면 드롭다운은 갱신하지 않는다(gr.skip).
     out = list(refresh(user_id, selected))
-    key = repr(out[2].get('choices'))
-    if key == last_choices:
-        out[2] = gr.skip()
     return (*out, ai_runtime.status() + ' · ' + rag.get_status(),
-            gr.update(interactive=ai_runtime.ready()), key)
+            gr.update(interactive=ai_runtime.ready()), None)
 
 
 def build_app():
@@ -195,7 +190,7 @@ def build_app():
                     possible = gr.Radio(['가능', '불가능', '모름'], value='모름', label='대피 가능 여부')
                     guide = gr.Markdown(fire_guide('상황을 잘 모르겠어요.', '모름'))
                 cards = gr.HTML()
-                selected = gr.Dropdown([], label='확인할 방송', allow_custom_value=True)  # 초기화 직후 이전 선택값이 남아도 오류 팝업 대신 refresh가 정리
+                selected = gr.Radio([], label='확인할 방송')  # 펼침 목록이 없어 자동 갱신에도 닫히지 않는다(어르신이 바로 누르기 쉬움)
                 ack_button = gr.Button('방송을 읽었어요', variant='primary')
                 ack_message = gr.Textbox(label='확인 결과', interactive=False)
                 ai_status = gr.Markdown(ai_runtime.status() + ' · ' + rag.get_status())
