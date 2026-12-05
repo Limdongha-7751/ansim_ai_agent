@@ -44,3 +44,23 @@
 - 변경 파일은 safety.py, tests/test_safety_regressions.py, docs/development_log.md, docs/test_report.md로 제한. 다른 모듈과 기존 테스트 수정 없음.
 - 최종 전체 실행: 76 passed in 37.44s. 기존 58개 + 신규 18개, 실패 0/미검증 0. 브라우저 5개 포함; 자동 갱신 0.830초. 수정 전 실패와 수정 후 전체 출력을 test_report.md에 보존.
 - Phase 3 미착수. 기존 PR 브랜치에 지정 메시지의 후속 커밋을 추가하며 강제 push 없이 반영.
+
+## 2026-12-05 KST — Phase 3·4 구현
+- 최신 첨부(보완 지시 12절 포함)를 적용. main의 Phase 1·2 병합 커밋 9481d55에서 feat/phase3-ai 생성.
+- 사용자 확정 SYSTEM_PROMPT와 두 도구 docstring을 문자 그대로 적용하고 비교 검증. 모델 qwen2.5:7b, temperature=0, keep_alive=-1, 임베딩 bge-m3 고정.
+- ai_runtime.py: 300초 백그라운드 예열 1회와 상태, 일반 요청 15초 timeout. 예열 실패 시 핵심 기능 유지.
+- agent/tools: 실제 Ollama 도구 정의·실행·tool 메시지·답변, 허용 목록/인자/주제 검증, fallback 로그, 복구 미정/자료 부재 고정 문구, 공식 검색 원문만 안전 답변으로 제공. calculate_time 제거.
+- rag: verified 문단만 임베딩, 해시 캐시, NumPy cosine, 미확보/실패 상태와 빈 결과. 템플릿은 YAML front matter로 변환하되 본문·URL을 비움.
+- graph: 실제 LangGraph 노드/조건 분기, 별도 스레드, 모델 호출 중 저장소 잠금 없음, 최종 ID 존재 검사로 초기화 이후 결과 유입 차단.
+- app: 질문/로그/출처, 예열 상태, 카드 요약/자료/경로, 상황·대피 가능 여부별 화재 분기, --share 기본 False. 기존 refresh 반환 계약을 유지해 기존 검증을 보존.
+- 명시 허용된 tests/test_app.py::test_no_fake_ai만 미구현 검증에서 실제 도구 경로의 mock 검증으로 전환. 이 테스트의 calculate_time 미구현 호출도 제거. 나머지 기존 테스트를 삭제·완화하지 않음.
+- tests/conftest.py에서 기본/브라우저 실행은 AI_ENABLED=0으로 격리. 신규 AI 테스트는 mock 응답만 사용. 실모델 테스트는 RUN_LLM_TESTS=1 명시 실행 시만 활성화.
+- 추가 긴급 누락 3문장을 구현 수정 전 실행하여 3 failed를 재현. 명사형 화재 발생/확인된 가스 누출/화재가 났어요 패턴을 보완하여 기존 오탐 방지와 함께 통과.
+- 신규 tests/test_ai.py, test_rag.py, test_check_ollama.py: 도구 보완, 사용자 컨텍스트, 복구/출처 보장, 캐시/검색 오류, 그래프 분기/JSON/초기화 경쟁, 비동기 등록, 예열 상태를 검증.
+- 기존 브라우저 5개 통과. 신규 mock AI 브라우저 테스트 1개 통과: 질문 대기 중 다른 세션 방송 등록/Timer 갱신 및 질문·답변·로그 보존.
+- scripts/check_ollama.py는 확정 프롬프트/함수 정의로 12문항의 원래 도구 선택만 집계. 보완을 모델 성공으로 세지 않음.
+- Colab 노트북 9개 코드 셀을 생성하고 JSON/셀 문법 검증. Colab 및 실제 모델 실행은 하지 않았음.
+- requirements 설치 성공, pip check: No broken requirements found. LangGraph 의존 라이브러리에서 향후 기본 설정 변경 경고 1종 관찰; 현재 테스트 실패는 아님.
+- 최종 전체 실행: 116 passed, 5 skipped, 1 warning in 42.65s. 실제 모델 5개는 실행하지 않음. 전체 출력과 수정 전 긴급 누락 3건 실패 출력을 docs에 보존.
+- SYSTEM_PROMPT와 docstring은 첨부 문자열과 일치. 기존 test_core.py/test_browser.py는 원문 그대로 유지함을 비교 확인.
+- 노트북 9개 코드 셀은 문법 검증만 완료. 공식 자료·모델·Colab 실통합은 후속 사용자 검증이 필요.

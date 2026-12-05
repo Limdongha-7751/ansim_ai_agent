@@ -1,0 +1,63 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.2, pluggy-1.7.0 -- /workspace/ansim_ai_agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/ansim_ai_agent
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 21 items / 18 deselected / 3 selected
+
+tests/test_safety_regressions.py::test_phase3_emergency_omissions[101\ub3d9\uc5d0\uc11c \ud654\uc7ac \ubc1c\uc0dd. \uc989\uc2dc \ub300\ud53c \ubc14\ub78d\ub2c8\ub2e4.] FAILED [ 33%]
+tests/test_safety_regressions.py::test_phase3_emergency_omissions[\uac00\uc2a4 \ub204\ucd9c\uc774 \ud655\uc778\ub418\uc5c8\uc2b5\ub2c8\ub2e4.] FAILED [ 66%]
+tests/test_safety_regressions.py::test_phase3_emergency_omissions[\ud654\uc7ac\uac00 \ub0ac\uc5b4\uc694. \ub300\ud53c\ud558\uc138\uc694.] FAILED [100%]
+
+=================================== FAILURES ===================================
+_ test_phase3_emergency_omissions[101\ub3d9\uc5d0\uc11c \ud654\uc7ac \ubc1c\uc0dd. \uc989\uc2dc \ub300\ud53c \ubc14\ub78d\ub2c8\ub2e4.] _
+
+text = '101동에서 화재 발생. 즉시 대피 바랍니다.'
+
+    @pytest.mark.parametrize('text', [
+        '101동에서 화재 발생. 즉시 대피 바랍니다.',
+        '가스 누출이 확인되었습니다.',
+        '화재가 났어요. 대피하세요.',
+    ])
+    def test_phase3_emergency_omissions(text):
+>       assert classify_level('생활 안내', text) == 3
+E       AssertionError: assert 0 == 3
+E        +  where 0 = classify_level('생활 안내', '101동에서 화재 발생. 즉시 대피 바랍니다.')
+
+tests/test_safety_regressions.py:49: AssertionError
+_ test_phase3_emergency_omissions[\uac00\uc2a4 \ub204\ucd9c\uc774 \ud655\uc778\ub418\uc5c8\uc2b5\ub2c8\ub2e4.] _
+
+text = '가스 누출이 확인되었습니다.'
+
+    @pytest.mark.parametrize('text', [
+        '101동에서 화재 발생. 즉시 대피 바랍니다.',
+        '가스 누출이 확인되었습니다.',
+        '화재가 났어요. 대피하세요.',
+    ])
+    def test_phase3_emergency_omissions(text):
+>       assert classify_level('생활 안내', text) == 3
+E       AssertionError: assert 0 == 3
+E        +  where 0 = classify_level('생활 안내', '가스 누출이 확인되었습니다.')
+
+tests/test_safety_regressions.py:49: AssertionError
+_ test_phase3_emergency_omissions[\ud654\uc7ac\uac00 \ub0ac\uc5b4\uc694. \ub300\ud53c\ud558\uc138\uc694.] _
+
+text = '화재가 났어요. 대피하세요.'
+
+    @pytest.mark.parametrize('text', [
+        '101동에서 화재 발생. 즉시 대피 바랍니다.',
+        '가스 누출이 확인되었습니다.',
+        '화재가 났어요. 대피하세요.',
+    ])
+    def test_phase3_emergency_omissions(text):
+>       assert classify_level('생활 안내', text) == 3
+E       AssertionError: assert 0 == 3
+E        +  where 0 = classify_level('생활 안내', '화재가 났어요. 대피하세요.')
+
+tests/test_safety_regressions.py:49: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_safety_regressions.py::test_phase3_emergency_omissions[101\ub3d9\uc5d0\uc11c \ud654\uc7ac \ubc1c\uc0dd. \uc989\uc2dc \ub300\ud53c \ubc14\ub78d\ub2c8\ub2e4.]
+FAILED tests/test_safety_regressions.py::test_phase3_emergency_omissions[\uac00\uc2a4 \ub204\ucd9c\uc774 \ud655\uc778\ub418\uc5c8\uc2b5\ub2c8\ub2e4.]
+FAILED tests/test_safety_regressions.py::test_phase3_emergency_omissions[\ud654\uc7ac\uac00 \ub0ac\uc5b4\uc694. \ub300\ud53c\ud558\uc138\uc694.]
+======================= 3 failed, 18 deselected in 0.04s =======================

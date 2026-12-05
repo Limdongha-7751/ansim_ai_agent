@@ -1,3 +1,8 @@
+import os
+# 기본/브라우저 테스트에서는 실제 모델 요청 및 AI 작업을 격리한다.
+if os.getenv('RUN_LLM_TESTS') != '1':
+    os.environ['AI_ENABLED'] = '0'
+
 from datetime import datetime
 import pytest
 import config
