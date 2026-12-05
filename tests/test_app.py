@@ -57,16 +57,20 @@ def test_ack_ui(make):
     assert '확인 완료' in app.refresh('U001', b['id'])[1]
 
 
-def test_no_fake_ai():
+def test_no_fake_ai(monkeypatch):
+    # Phase 3 전환이 명시 허용된 테스트: 미구현 반환 대신 실제 도구 경로를 mock 검증.
+    import ai_runtime
+    monkeypatch.setattr(ai_runtime, 'ready', lambda: True)
+    responses = iter([
+        {'message': {'tool_calls': [{'function': {'name': 'get_broadcast', 'arguments': {'query': '물은 언제 나와요?'}}}]}},
+        {'message': {'content': '임의 방송을 만들면 안 됩니다.'}},
+    ])
+    monkeypatch.setattr(ai_runtime, 'chat', lambda **kwargs: next(responses))
     result = agent.answer('물은 언제 나와요?', notification.USERS[0])
-    assert result['status'] == 'not_implemented'
-    assert result['log'] == []
-    for fn, args in [(rag.build_index, ()), (rag.search, ('폭염',)),
-                     (tools.get_broadcast, ('단수', notification.USERS[0])),
-                     (tools.search_guide, ('한파',)), (tools.calculate_time, ('a', 'b')),
-                     (graph.analyze_broadcast, ('B1',))]:
-        with pytest.raises(NotImplementedError):
-            fn(*args)
+    assert result['status'] == 'unavailable'
+    assert result['log'][0]['route'] == 'llm'
+    assert result['log'][0]['result'] == {'found': False}
+    assert not hasattr(tools, 'calculate_time')
 
 @pytest.mark.parametrize('situation', list(app.FIRE_SITUATIONS))
 def test_unverified_guides(situation):

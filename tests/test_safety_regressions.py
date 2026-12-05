@@ -38,3 +38,12 @@ def test_scoped_context(text, expected):
 
 def test_administrator_emergency_cannot_be_downgraded():
     assert classify_level('실제 화재', '오후 2시 훈련입니다. 실제 화재가 아닙니다.') == 3
+
+
+@pytest.mark.parametrize('text', [
+    '101동에서 화재 발생. 즉시 대피 바랍니다.',
+    '가스 누출이 확인되었습니다.',
+    '화재가 났어요. 대피하세요.',
+])
+def test_phase3_emergency_omissions(text):
+    assert classify_level('생활 안내', text) == 3

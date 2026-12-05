@@ -252,3 +252,66 @@ tests/test_safety_regressions.py::test_administrator_emergency_cannot_be_downgra
 
 ============================= 76 passed in 37.44s ==============================
 ```
+
+## Phase 3·4 최종 검증 — 2026-12-05 KST
+
+이 절이 현재 코드의 최신 결과입니다. 위 Phase 1·2 실행 기록은 과거 기록으로 보존합니다.
+
+### 실제 실행 명령
+
+```bash
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest tests/test_safety_regressions.py -k phase3 -v
+AI_ENABLED=0 .venv/bin/python -m pytest -m "not llm and not integration" -v
+AI_ENABLED=0 .venv/bin/python -m pytest -m integration -v -s
+AI_ENABLED=0 .venv/bin/python -m pytest tests/test_ai_browser.py -v -s
+AI_ENABLED=0 .venv/bin/python -m pytest -v -s
+.venv/bin/python -m pip check
+```
+
+최종 전체 출력: **116 passed, 5 skipped, 1 warning in 42.65s** (`phase34-test-output.txt`).
+
+- 총 수집: **121개**.
+- 통과: **116개** (기본·mock 110개 + 실제 Chromium 브라우저 6개).
+- 실패: **0개**.
+- 미검증: **5개** (`pytest.mark.llm`, 실제 Ollama/Colab 없음으로 skip).
+- 기존 테스트 76개는 유지. 그중 `test_no_fake_ai` 1개만 사용자 보완 지시 12.1에 따라 Phase 3 실제 코드 경로의 mock 검증으로 전환. 나머지 기존 테스트를 삭제·완화하지 않음.
+- 의존성 설치 성공, `pip check`: No broken requirements found.
+- LangGraph 하위 라이브러리의 `allowed_objects` 향후 기본값 변경 경고 1종. 실행 실패는 아니며 경고를 숨기지 않음.
+
+### 검증 구분
+
+| 범위 | 상태 | 내용 |
+|---|---|---|
+| 기존 방송/동 판정/확인/모의 알림/JSON 동시 접근 | PASS | 기존 핵심 및 브라우저 테스트 유지 |
+| 추가 긴급 문장 3개 | PASS | 수정 전 3 failed, 수정 후 모두 3등급. `phase3-safety-before.txt` 보존 |
+| Ollama 요청 형식·도구 실행·fallback·안전장치 | PASS (mock) | 실제 서버/모델이 아닌 고정 응답·예외 주입 |
+| ContextVar 사용자 분리 | PASS (mock/단위) | 두 사용자 동시 도구 조회 분리 |
+| 검증 문서 선택·캐시·cosine·임계값·임베딩 오류 | PASS (mock) | fixture 문서 및 mock 임베딩. 실제 공식 자료·bge-m3 아님 |
+| 실제 LangGraph 노드/분기/결과 저장 | PASS (mock 모델) | LangGraph compile/invoke는 실제, 모델 응답만 mock |
+| 초기화 중 모델 지연·삭제 ID 결과 차단 | PASS (mock) | 공유 잠금 획득 및 새 방송 보존도 검증 |
+| 예열 1회·300초 설정·일반 타임아웃·오류 상태 | PASS (mock) | 실제 300초 대기 측정은 아님 |
+| 지연된 AI와 카드 등록/Timer 공존 | PASS (Chromium + mock) | 질문·답변·로그를 Timer가 지우지 않음 |
+| 화재 상황/대피 여부별 분기 | PASS (fixture) | 검증된 fixture 하위 항목만 사용. 실제 행동요령은 미확보 |
+| 고정 SYSTEM_PROMPT/docstring | PASS | 첨부 지시의 문자와 비교 |
+| Colab 노트북 | 문법 검증만 PASS | 9개 코드 셀 JSON/compile 확인. Colab 실행은 미검증 |
+
+### 실제 모델 테스트 5개 — 모두 NOT TESTED
+
+- T01 일부: 실제 요약과 방송 도구 질의응답.
+- T05: 실제 검증 자료를 이용한 bge-m3 검색·출처. 공식 자료를 입력하지 않으면 Colab에서도 skip.
+- T12: 실제 모델 요청과 공식 자료 부재의 추측 방지.
+- T13: 실제 클라이언트 연결 오류 및 기본 서비스 보존.
+- T17 일부: Colab GPU 확인과 실제 도구 선택 12문항. 전체 사용자 시연은 노트북 실행 후 별도 확인 필요.
+
+Colab에서 `RUN_LLM_TESTS=1 AI_ENABLED=1 python -m pytest -m llm -v -rs`로 실행합니다. 실제 모델 테스트를 이 환경에서 통과했다고 주장하지 않습니다. 기본 테스트는 AI_ENABLED=0을 상속하여 실제 AI 백그라운드 실행과 네트워크 요청이 시연 검증을 바꾸지 않게 했습니다.
+
+### 모델 실험의 출처
+
+사용자 제공 Colab 측정: 개선 전 5/8 → 개선 후 기존 8/8·신규 4/4, **도구 선택 기준**. 첫 호출 181.3초는 측정값, 모델 로딩 때문이라는 설명은 추정. 이번 작업에서 재측정하지 않았으며 답변 정확도/전체 모델 성능 100%를 의미하지 않습니다.
+
+### 남은 검증
+
+공식 원문·출처 검증, 실제 모델/임베딩/Colab GPU 통합, RAG_MIN_SCORE=0.45의 실질의 보정, --share 공개 링크의 Colab 실실행. 코드 구현 완료와 전체 실제 통합 검증 완료는 다릅니다.
+
+실제 모델 선택 실행도 `.venv/bin/python -m pytest -m llm -v -rs`로 확인했습니다: `5 skipped, 116 deselected, 1 warning in 2.08s`. 실제 모델을 호출하지 않은 상태임을 각 테스트의 skip 사유로 표시합니다. T05는 Colab에서 실제 폭염 질문 → search_guide → 공식 출처까지 검증하도록 작성했습니다.

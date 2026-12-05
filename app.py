@@ -1,4 +1,4 @@
-"""ANSIM Phase 2: 기본 방송은 동기 저장, AI 실행은 하지 않는다."""
+"""ANSIM Phase 3·4: 기본 방송 동기 저장 후 AI 분석을 비동기 실행한다."""
 import argparse
 from datetime import datetime
 from html import escape
@@ -8,6 +8,10 @@ import clock
 import config
 import notification as n
 import storage
+import agent
+import ai_runtime
+import graph
+import rag
 from safety import TYPE_LEVEL, LEVEL_NAMES
 
 FIRE_SITUATIONS = {
@@ -34,16 +38,17 @@ def register(kind, target, start, recovery, raw):
     try:
         b = storage.add_broadcast(dict(type=kind, target_dong=target, start_time=start,
             recovery_time=recovery.strip() or None, raw_text=raw))
+        graph.submit(b['id'])
         return f"등록 완료 · {b['type']} · 기본 방송 저장 완료"
     except (ValueError, TypeError) as exc:
         raise gr.Error(str(exc)) from exc
 
 
 def fire_guide(situation, escape_possible):
-    # 미확인 원문은 절대 행동요령으로 출력하지 않는다. 대피 가능 여부는 후속 자료 분기용.
-    guides = json.loads((config.ROOT / 'data/fire_guide.json').read_text(encoding='utf-8'))
-    guide = guides[FIRE_SITUATIONS[situation]]
-    if not guide['verified'] or not guide['text'] or not guide['source_url']:
+    # 상황과 대피 가능 여부의 정확한 하위 자료만 사용한다. 다른 분기의 문구로 대체하지 않는다.
+    guides = json.loads(config.FIRE_GUIDE_PATH.read_text(encoding='utf-8'))
+    guide = guides.get(FIRE_SITUATIONS[situation], {}).get('escape_options', {}).get(escape_possible, {})
+    if guide.get('verified') is not True or not guide.get('text') or not guide.get('source_url'):
         return f'공식 안전자료 미검증 · 행동요령 제공 준비 중\n\n선택한 대피 가능 여부: {escape(escape_possible)}'
     return escape(guide['text']) + '\n\n출처: ' + escape(guide['source_url'])
 
@@ -73,14 +78,25 @@ def refresh(user_id, selected):
         if match and b['final_level'] != 3:
             eligible.append((f"{b['type']} · {time_label(b['created_at'])} · {b['id'][-6:]}", b['id']))
         status = '우리 집에 해당하는 방송입니다.' if match else '우리 집에는 해당 없음'
-        ai = '쉬운 안내 준비 중' if b.get('ai_status') == 'pending' else 'AI 기능 연동 예정'
+        if b.get('ai_status') == 'pending':
+            ai = '쉬운 안내 준비 중'
+        elif b.get('ai_status') == 'error':
+            ai = '쉬운 안내를 만들지 못했어요(원문을 확인해 주세요)'
+        elif b.get('easy_text'):
+            ai = b['easy_text']
+        else:
+            ai = '긴급 방송 원문을 확인해 주세요.' if urgent else 'AI 비활성화'
+        guide_text = '<p>검증된 공식 자료 없음 · 공식 안전자료 미검증</p>'
+        if b.get('guides'):
+            guide_text = ''.join(f"<p>{escape(g['text'])}<br>출처: {escape(g['source_url'])}</p>" for g in b['guides'])
+        path_text = escape(' → '.join(b.get('graph_path') or []))
         cards.append(f'''<article class="broadcast {'urgent' if urgent else ''}">
           <strong>{'긴급 방송' if urgent else '새로운 방송'} · {b['final_level']}등급 {LEVEL_NAMES[b['final_level']]}</strong>
           <h2>{escape(b['type'])} · {escape(b['target_dong'])}</h2>
           <p><b>{status}</b></p><p>시작 시각: {time_label(b['start_time'])}<br>복구 시각: {time_label(b['recovery_time'])}</p>
           <p class="raw">{escape(b['raw_text'])}</p>
           <p>{'관리자 재확인 필요 · ' if b['needs_review'] else ''}{'확인 완료' if confirmed else '확인 표시 없음'}</p>
-          <p>{ai}</p><p>공식 안전자료 미검증</p></article>''')
+          <p>{escape(ai)}</p>{guide_text}<small>{path_text}</small></article>''')
     choices = [value for _, value in eligible]
     picked = selected if selected in choices else (choices[0] if choices else None)
     alerts = []
@@ -111,10 +127,22 @@ def move(minutes):
         n.check_all()
 
 
+def answer_question(question, user_id):
+    user = next(u for u in n.USERS if u['user_id'] == user_id)
+    result = agent.answer(question, user)
+    return result['answer'], result['log'], '\n'.join(result['sources'])
+
+
+def refresh_dashboard(user_id, selected):
+    return (*refresh(user_id, selected), ai_runtime.status() + ' · ' + rag.get_status(),
+            gr.update(interactive=ai_runtime.ready()))
+
+
 def build_app():
+    ai_runtime.start_warmup()
     css = '''.gradio-container {max-width:1600px!important} .broadcast {border:3px solid #245c7a;padding:20px;margin:12px 0;border-radius:12px;font-size:20px;background:#fff;color:#172c38} .urgent {border:5px solid #ac1824;background:#fff4f4} .raw {white-space:pre-wrap} button {min-height:48px!important} #elder {font-size:20px}'''
     with gr.Blocks(title='안심이 ANSIM AI', css=css, theme=gr.themes.Default(font=['Arial', 'sans-serif'], font_mono=['monospace'])) as demo:
-        gr.Markdown('# 안심이 · ANSIM AI\n청력이 저하된 어르신을 위한 생활방송 시연 · Phase 1·2')
+        gr.Markdown('# 안심이 · ANSIM AI\n청력이 저하된 어르신을 위한 생활방송 시연 · Phase 3·4')
         gr.Markdown('가상 사용자 전용 · 실제 문자·전화·긴급 신고 없음 · 확인 버튼은 실제 읽기나 이해 여부를 보장하지 않습니다.')
         with gr.Row():
             with gr.Column():
@@ -143,8 +171,12 @@ def build_app():
                 selected = gr.Dropdown([], label='확인할 방송')
                 ack_button = gr.Button('방송을 읽었어요', variant='primary')
                 ack_message = gr.Textbox(label='확인 결과', interactive=False)
-                question = gr.Textbox(label='질의응답', placeholder='AI 기능 연동 예정', interactive=False)
-                gr.Markdown('**AI 기능 연동 예정** · AI 실행 및 도구 호출 기록 없음')
+                ai_status = gr.Markdown(ai_runtime.status() + ' · ' + rag.get_status())
+                question = gr.Textbox(label='질의응답', placeholder='방송이나 안전 행동요령을 물어보세요.')
+                ask = gr.Button('질문하기', interactive=ai_runtime.ready())
+                answer = gr.Textbox(label='AI 답변', interactive=False, lines=4)
+                sources = gr.Textbox(label='답변 출처', interactive=False)
+                execution_log = gr.JSON(label='AI 도구 실행 로그')
             with gr.Column():
                 gr.Markdown('## 보호자')
                 count = gr.Markdown('모의 알림 0건')
@@ -162,8 +194,9 @@ def build_app():
         situation.change(fire_guide, [situation, possible], guide)
         possible.change(fire_guide, [situation, possible], guide)
         timer = gr.Timer(config.POLL_INTERVAL)
-        timer.tick(refresh, inputs, outputs, concurrency_limit=None, show_progress='hidden')
-        demo.load(refresh, inputs, outputs)
+        ask.click(answer_question, [question, user], [answer, execution_log, sources], concurrency_limit=4, concurrency_id='questions')
+        timer.tick(refresh_dashboard, inputs, outputs + [ai_status, ask], concurrency_limit=None, show_progress='hidden')
+        demo.load(refresh_dashboard, inputs, outputs + [ai_status, ask])
     return demo
 
 
@@ -171,5 +204,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=7860)
+    parser.add_argument('--share', action='store_true', help='Colab에서 공개 Gradio 링크 생성 (기본 꺼짐)')
     args = parser.parse_args()
-    build_app().queue().launch(server_name=args.host, server_port=args.port, share=False)
+    build_app().queue().launch(server_name=args.host, server_port=args.port, share=args.share)
