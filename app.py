@@ -41,7 +41,11 @@ def register(kind, target, start, recovery, raw):
         graph.submit(b['id'])
         return f"등록 완료 · {b['type']} · 기본 방송 저장 완료"
     except (ValueError, TypeError) as exc:
-        raise gr.Error(str(exc)) from exc
+        # 잘못된 시각은 등록을 막고(데이터 보호), 관리자에게 올바른 형식을 안내한다.
+        message = str(exc)
+        if 'isoformat' in message or 'timezone' in message.lower():
+            message = '시각 형식이 올바르지 않아 등록하지 않았습니다. 예: 2026-12-05T15:00:00+09:00 (복구 시각을 모르면 비워 두세요)'
+        raise gr.Error(message) from exc
 
 
 def fire_guide(situation, escape_possible):
