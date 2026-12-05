@@ -185,18 +185,18 @@ def build_app():
         outputs = [sim_time, cards, selected, urgent, fire_panel, count, alert_list]
         inputs = [user, selected]
         preset.select(example, preset, [kind, target, start, recovery, raw])
-        submit.click(register, [kind, target, start, recovery, raw], message).then(refresh, inputs, outputs)
-        ack_button.click(acknowledge, [selected, user], ack_message).then(refresh, inputs, outputs)
+        submit.click(register, [kind, target, start, recovery, raw], message).then(refresh, inputs, outputs, show_progress='hidden')
+        ack_button.click(acknowledge, [selected, user], ack_message).then(refresh, inputs, outputs, show_progress='hidden')
         for minutes, button in moves:
-            button.click(lambda m=minutes: move(m), inputs=None, outputs=None).then(refresh, inputs, outputs)
-        reset.click(storage.reset_all).then(refresh, inputs, outputs).then(lambda: ('', ''), outputs=[message, ack_message])
-        user.change(refresh, inputs, outputs)
+            button.click(lambda m=minutes: move(m), inputs=None, outputs=None).then(refresh, inputs, outputs, show_progress='hidden')
+        reset.click(storage.reset_all).then(refresh, inputs, outputs, show_progress='hidden').then(lambda: ('', ''), outputs=[message, ack_message])
+        user.change(refresh, inputs, outputs, show_progress='hidden')
         situation.change(fire_guide, [situation, possible], guide)
         possible.change(fire_guide, [situation, possible], guide)
         timer = gr.Timer(config.POLL_INTERVAL)
         ask.click(answer_question, [question, user], [answer, execution_log, sources], concurrency_limit=4, concurrency_id='questions')
         timer.tick(refresh_dashboard, inputs, outputs + [ai_status, ask], concurrency_limit=None, show_progress='hidden')
-        demo.load(refresh_dashboard, inputs, outputs + [ai_status, ask])
+        demo.load(refresh_dashboard, inputs, outputs + [ai_status, ask], show_progress='hidden')
     return demo
 
 

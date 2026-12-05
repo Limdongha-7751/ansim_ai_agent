@@ -247,7 +247,8 @@ def test_warmup_once_and_settings(monkeypatch):
     ai_runtime.start_warmup()
     assert done.wait(2)
     ai_runtime.start_warmup()
-    assert len(calls) == 2
+    # 예열은 1회만: LLM chat 호출 1건(임베딩 예열용 client 생성은 별도로 허용)
+    assert sum(isinstance(c, dict) for c in calls) == 1
     assert calls[0] == 300
     assert calls[1]['keep_alive'] == -1
     assert calls[1]['options'] == {'temperature': 0}
